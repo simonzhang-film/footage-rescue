@@ -339,6 +339,7 @@ footage-rescue/
 
 * **严格净室开发（Clean-Room）**：核心解析与重建完全依据 ISO/IEC 14496-12/15 与 ITU-T H.264/H.265 公开标准及自测样本独立编写，**未参考或复用任何 GPL 项目（如 `untrunc` / `repair-rsv`）源码**，详见 [docs/CLEANROOM.md](docs/CLEANROOM.md)。
 * **输入绝对只读**：无论是 CLI 还是 macOS 客户端，均以只读方式访问损坏素材，永远写出至新文件，并在中断或空间不足时自动清理半成品。
+* **开源协议（License）**：本项目采用 [PolyForm Noncommercial License 1.0.0](LICENSE)（个人及非商业用途免费开源；商业使用或二次商业分发需另行取得作者书面授权）。
 
 
 ## Contributors

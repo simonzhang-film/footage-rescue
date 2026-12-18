@@ -7,6 +7,7 @@ name = "footage-rescue"
 version = "0.4.0"
 description = "相机断电损坏视频（Sony RSV / Panasonic MDT / 截断 MP4）无损修复原型"
 requires-python = ">=3.10"
+license = { text = "PolyForm-Noncommercial-1.0.0" }
 dependencies = []
 
 [project.scripts]

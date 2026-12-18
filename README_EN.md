@@ -184,6 +184,7 @@ python3 -m unittest discover -s tests -v
 
 * **Strict Clean-Room Implementation**: Written purely from ISO/IEC 14496-12/15, ITU-T H.264/H.265 specs, and our own camera samples—no GPL code (`untrunc`, `repair-rsv`, etc.) was copied or referenced. See [docs/CLEANROOM.md](docs/CLEANROOM.md).
 * **Read-Only Inputs**: Damaged files are never modified; output is always written to a new file and cleaned up automatically on cancellation or insufficient disk space.
+* **License**: Released under [PolyForm Noncommercial License 1.0.0](LICENSE) (free for personal & noncommercial use; commercial use or redistribution requires separate commercial authorization from the author).
 
 
 ## Contributors
