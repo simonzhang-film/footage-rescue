@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-&nbsp;&nbsp;🍎 <a href="https://github.com/zjc1991218-bot/footage-rescue/releases/tag/v0.4.0">macOS Installer (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">Architecture</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">Roadmap</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">Clean-Room Policy</a>&nbsp;&nbsp;
+&nbsp;&nbsp;🍎 <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0">macOS Installer (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">Architecture</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">Roadmap</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">Clean-Room Policy</a>&nbsp;&nbsp;
 <br>
 📖 <a href="#quickstart">Quickstart</a>&nbsp;&nbsp; | &nbsp;&nbsp;📊 <a href="#real-camera-benchmarks">Benchmarks</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇨🇳 <a href="README.md">简体中文</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇺🇸 <b>English</b>
 </p>
@@ -16,7 +16,7 @@
 
 
 ## News
-* **2026.12.18**: 🎉🎉🎉 Released **`v0.4.0`**! Added instant **Chinese / English UI switching (`中 | EN` / `⌘L`)** in the native macOS app, `--lang zh|en` in the engine CLI, and bilingual centered 20%-opacity watermark previews (`恢复预览` / `RECOVERY PREVIEW`) with one-click preview download. Download from [v0.4.0 Release](https://github.com/zjc1991218-bot/footage-rescue/releases/tag/v0.4.0).
+* **2026.12.18**: 🎉🎉🎉 Released **`v0.4.0`**! Added instant **Chinese / English UI switching (`中 | EN` / `⌘L`)** in the native macOS app, `--lang zh|en` in the engine CLI, and bilingual centered 20%-opacity watermark previews (`恢复预览` / `RECOVERY PREVIEW`) with one-click preview download. Download from [v0.4.0 Release](https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0).
 * **2026.12.17**: 🚀🚀🚀 Released **`v0.3.0`**! Verified on real battery-pulled Sony **A7S III `.RSV`** recordings (XAVC S, XAVC HS 10-bit 4:2:2, XAVC S-I 500 Mbps All-Intra) and **A7R III** clips with 1:1 `rtmd` metadata preservation, alongside the native SwiftUI macOS app and DMG installer.
 
 
@@ -79,11 +79,11 @@ flowchart LR
 
 Requires **macOS 14.0+ (Apple Silicon)**. Switch between Chinese and English anytime via **`中 | EN`** in the header or **`⌘L`**.
 
-1. Download `FootageRescue-0.4.0-macOS.dmg` from [Releases (v0.4.0)](https://github.com/zjc1991218-bot/footage-rescue/releases/tag/v0.4.0) and drag `FootageRescue.app` into `Applications`.
+1. Download `FootageRescue-0.4.0-macOS.dmg` from [Releases (v0.4.0)](https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0) and drag `FootageRescue.app` into `Applications`.
 2. Or build from source with Xcode Command Line Tools:
 
 ```bash
-git clone https://github.com/zjc1991218-bot/footage-rescue.git
+git clone https://github.com/simonzhang-film/footage-rescue.git
 cd footage-rescue
 bash macos/build_app.sh
 bash macos/build_dmg.sh 0.4.0
@@ -192,9 +192,9 @@ python3 -m unittest discover -s tests -v
 <table>
   <tr>
     <td align="center">
-      <a href="https://github.com/zjc1991218-bot">
-        <img src="https://avatars.githubusercontent.com/u/327465042?v=4&s=80" width="64" style="border-radius:50%" alt="zjc1991218-bot" /><br />
-        <sub><b>zjc1991218-bot</b></sub>
+      <a href="https://github.com/simonzhang-film">
+        <img src="https://avatars.githubusercontent.com/u/327465042?v=4&s=80" width="64" style="border-radius:50%" alt="simonzhang-film" /><br />
+        <sub><b>simonzhang-film</b></sub>
       </a><br />
       <sub>Creator · Real-Camera Testing & Verification</sub>
     </td>

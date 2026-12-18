@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-&nbsp;&nbsp;🍎 <a href="https://github.com/zjc1991218-bot/footage-rescue/releases/tag/v0.4.0">macOS 安装包 (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">架构设计</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">路线图</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">净室开发规范</a>&nbsp;&nbsp;
+&nbsp;&nbsp;🍎 <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0">macOS 安装包 (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">架构设计</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">路线图</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">净室开发规范</a>&nbsp;&nbsp;
 <br>
 📖 <a href="#快速开始">快速开始</a>&nbsp;&nbsp; | &nbsp;&nbsp;📊 <a href="#真机实测与验证">真机实测</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇨🇳 <b>简体中文</b>&nbsp;&nbsp; | &nbsp;&nbsp;🇺🇸 <a href="README_EN.md">English</a>
 </p>
@@ -16,7 +16,7 @@
 
 
 ## 最新动态 (News)
-* **2026.12.18**：🎉🎉🎉 发布 **`v0.4.0`**！原生 macOS 客户端新增顶部 **`中 | EN`** 一键中英文实时切换（菜单栏快捷键 `⌘L`），内核新增 `--lang zh|en`，并支持前 6 秒 **20% 透明度居中双语水印预览**（`恢复预览` / `RECOVERY PREVIEW`）与一键下载验货。见 [v0.4.0 Release](https://github.com/zjc1991218-bot/footage-rescue/releases/tag/v0.4.0)。
+* **2026.12.18**：🎉🎉🎉 发布 **`v0.4.0`**！原生 macOS 客户端新增顶部 **`中 | EN`** 一键中英文实时切换（菜单栏快捷键 `⌘L`），内核新增 `--lang zh|en`，并支持前 6 秒 **20% 透明度居中双语水印预览**（`恢复预览` / `RECOVERY PREVIEW`）与一键下载验货。见 [v0.4.0 Release](https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0)。
 * **2026.12.17**：🚀🚀🚀 发布 **`v0.3.0`**！净室引擎打通索尼 **A7S3 真实拔电池 `.RSV`**（覆盖 XAVC S / XAVC HS 10-bit 4:2:2 / XAVC S-I 500Mbps All-Intra）及 **A7R3** 实测，100% 逐帧无损保留 `rtmd` 陀螺仪轨，同步推出原生 SwiftUI 客户端与 DMG 安装包。
 
 
@@ -89,11 +89,11 @@ flowchart LR
 
 支持 **macOS 14.0+（Apple Silicon）**，界面支持随时点击左上角 **`中 | EN`** 或按 **`⌘L`** 实时切换中英文。
 
-1. **直接安装**：从 [Releases (v0.4.0)](https://github.com/zjc1991218-bot/footage-rescue/releases/tag/v0.4.0) 下载 `FootageRescue-0.4.0-macOS.dmg`，双击后将 `FootageRescue.app` 拖入 `Applications` 即可。
+1. **直接安装**：从 [Releases (v0.4.0)](https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0) 下载 `FootageRescue-0.4.0-macOS.dmg`，双击后将 `FootageRescue.app` 拖入 `Applications` 即可。
 2. **从源码一键编译打包**（需要 Xcode Command Line Tools，无需额外第三方依赖）：
 
 ```bash
-git clone https://github.com/zjc1991218-bot/footage-rescue.git
+git clone https://github.com/simonzhang-film/footage-rescue.git
 cd footage-rescue
 
 # 编译原生 arm64 SwiftUI 应用并内嵌修复引擎与双语水印
@@ -347,9 +347,9 @@ footage-rescue/
 <table>
   <tr>
     <td align="center">
-      <a href="https://github.com/zjc1991218-bot">
-        <img src="https://avatars.githubusercontent.com/u/327465042?v=4&s=80" width="64" style="border-radius:50%" alt="zjc1991218-bot" /><br />
-        <sub><b>zjc1991218-bot</b></sub>
+      <a href="https://github.com/simonzhang-film">
+        <img src="https://avatars.githubusercontent.com/u/327465042?v=4&s=80" width="64" style="border-radius:50%" alt="simonzhang-film" /><br />
+        <sub><b>simonzhang-film</b></sub>
       </a><br />
       <sub>产品发起 · 真机实测与验证</sub>
     </td>
