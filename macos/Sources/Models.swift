@@ -50,7 +50,15 @@ struct TrackInfo: Codable, Identifiable {
         case trackId = "track_id"
     }
 
-    var handlerDisplay: String {
+    func handlerDisplay(lang: AppLanguage) -> String {
+        if lang == .en {
+            switch handler {
+            case "vide": return "Video"
+            case "soun": return "Audio"
+            case "meta": return "Metadata"
+            default: return handler
+            }
+        }
         switch handler {
         case "vide": return "视频"
         case "soun": return "音频"
@@ -149,7 +157,15 @@ enum Formatters {
         return f.string(fromByteCount: count)
     }
 
-    static func duration(_ sec: Double) -> String {
+    static func duration(_ sec: Double, lang: AppLanguage = .zh) -> String {
+        if lang == .en {
+            if sec < 60 {
+                return String(format: "%.2f s", sec)
+            }
+            let m = Int(sec) / 60
+            let s = sec - Double(m * 60)
+            return String(format: "%dm %04.1fs", m, s)
+        }
         if sec < 60 {
             return String(format: "%.2f 秒", sec)
         }

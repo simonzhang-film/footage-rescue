@@ -12,6 +12,7 @@ import struct
 from dataclasses import dataclass
 
 from .boxes import Box, parse_boxes, u32
+from .i18n import tr
 from .poc import compute_cts_offsets
 from .profile import KIND_VIDEO, ReferenceProfile, TrackProfile
 from .scanner import CancelCheck, CancelledError, ProgressCallback, RecoveredTrack, ScanResult
@@ -319,7 +320,7 @@ def slice_scan(scan: ScanResult, max_seconds: float = 6.0) -> ScanResult:
     )
 
 
-def _check_disk_space(out_path: str, needed_bytes: int) -> None:
+def _check_disk_space(out_path: str, needed_bytes: int, lang: str = "zh") -> None:
     parent = os.path.dirname(os.path.abspath(out_path)) or "."
     if os.path.exists(parent):
         free = shutil.disk_usage(parent).free
@@ -327,7 +328,7 @@ def _check_disk_space(out_path: str, needed_bytes: int) -> None:
         if free < needed_bytes + 64 * 1024 * 1024:
             need_gb = needed_bytes / (1024 ** 3)
             free_gb = free / (1024 ** 3)
-            raise OSError(f"目标磁盘空间不足：需要约 {need_gb:.2f} GB，当前仅剩 {free_gb:.2f} GB")
+            raise OSError(tr(lang, "err_disk_space", need=need_gb, free=free_gb))
 
 
 def build_output(
@@ -337,16 +338,17 @@ def build_output(
     *,
     progress_cb: ProgressCallback | None = None,
     cancel_check: CancelCheck | None = None,
+    lang: str = "zh",
 ) -> BuildReport:
     kept = [_clone_recovered(rt) for rt in scan.tracks.values() if rt.sample_count > 0]
     if not any(rt.profile.kind == KIND_VIDEO for rt in kept):
-        raise ValueError("没有恢复出任何视频帧，无法生成文件")
+        raise ValueError(tr(lang, "err_no_video"))
 
     data_len = scan.stopped_at - scan.mdat_start
-    _check_disk_space(out_path, data_len + 16 * 1024 * 1024)
+    _check_disk_space(out_path, data_len + 16 * 1024 * 1024, lang=lang)
 
     if progress_cb:
-        progress_cb("building", 0, 1, "正在计算 B 帧时序并重建索引…")
+        progress_cb("building", 0, 1, tr(lang, "building_index"))
 
     ftyp = ref.ftyp or Box(b"ftyp", payload=b"isom\x00\x00\x02\x00isomiso2mp41").serialize()
     prefix = ref.prefix_boxes
@@ -364,7 +366,7 @@ def build_output(
     built: list[tuple[int, Box, dict, float]] = []
     for rt in ordered:
         if cancel_check and cancel_check():
-            raise CancelledError("已取消导出")
+            raise CancelledError(tr(lang, "err_cancelled_export"))
         trak, seconds, vis_n, timing = _build_trak(rt, shift, ref.movie_timescale, scan.source,
                                                    max_meta_samples=video_visible)
         if rt.profile.kind == KIND_VIDEO:
@@ -389,7 +391,7 @@ def build_output(
     last_report = 0
     report_step = max(total_write // 100, 4 * 1024 * 1024)
     if progress_cb:
-        progress_cb("writing", 0, total_write, "正在流式写出无损成片…")
+        progress_cb("writing", 0, total_write, tr(lang, "writing_start"))
 
     try:
         with open(scan.source, "rb") as src, open(out_path, "wb") as dst:
@@ -401,7 +403,7 @@ def build_output(
             remaining = data_len
             while remaining > 0:
                 if cancel_check and cancel_check():
-                    raise CancelledError("已取消导出")
+                    raise CancelledError(tr(lang, "err_cancelled_export"))
                 chunk = src.read(min(COPY_BUF, remaining))
                 if not chunk:
                     break
@@ -411,7 +413,7 @@ def build_output(
                 if progress_cb and copied - last_report >= report_step:
                     mb = copied / (1024 * 1024)
                     tot_mb = data_len / (1024 * 1024)
-                    progress_cb("writing", copied, total_write, f"已写入 {mb:.0f} / {tot_mb:.0f} MB…")
+                    progress_cb("writing", copied, total_write, tr(lang, "writing_progress", mb=mb, tot_mb=tot_mb))
                     last_report = copied
             dst.write(moov_bytes)
             written = dst.tell()
@@ -425,5 +427,5 @@ def build_output(
         raise
 
     if progress_cb:
-        progress_cb("writing", total_write, total_write, "导出完成")
+        progress_cb("writing", total_write, total_write, tr(lang, "writing_done"))
     return BuildReport(out_path, reports, longest_movie / ref.movie_timescale, written)

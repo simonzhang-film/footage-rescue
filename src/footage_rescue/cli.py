@@ -68,7 +68,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
 
 def cmd_auto_match(args: argparse.Namespace) -> int:
-    res = auto_match(args.broken, args.dir)
+    res = auto_match(args.broken, args.dir, lang=args.lang)
     _print_json(res)
     return 0
 
@@ -81,6 +81,7 @@ def cmd_inspect_preview(args: argparse.Namespace) -> int:
         args.preview_dir,
         max_preview_seconds=args.seconds,
         progress_cb=cb,
+        lang=args.lang,
     )
     s = result.summary()
     if args.progress:
@@ -92,7 +93,7 @@ def cmd_inspect_preview(args: argparse.Namespace) -> int:
 
 def cmd_repair(args: argparse.Namespace) -> int:
     cb = _make_progress_cb(args.progress)
-    result = repair(args.broken, args.ref, args.output, progress_cb=cb)
+    result = repair(args.broken, args.ref, args.output, progress_cb=cb, lang=args.lang)
     s = result.summary()
     if args.progress:
         _emit_jsonl({"event": "done", "result": s})
@@ -128,6 +129,7 @@ def build_parser() -> argparse.ArgumentParser:
     m = sub.add_parser("auto-match", help="自动诊断损坏文件并匹配同目录参考样本")
     m.add_argument("broken")
     m.add_argument("--dir", default=None, help="可选：指定参考样本搜索目录")
+    m.add_argument("--lang", choices=("zh", "en"), default="zh")
     m.set_defaults(func=cmd_auto_match)
 
     ip = sub.add_parser("inspect-preview", help="只读扫描并生成前几秒原生可播预览")
@@ -136,6 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
     ip.add_argument("--preview-dir", default=None, help="预览片与缩略图输出目录")
     ip.add_argument("--seconds", type=float, default=6.0)
     ip.add_argument("--progress", action="store_true", help="输出 JSON-Lines 实时进度")
+    ip.add_argument("--lang", choices=("zh", "en"), default="zh")
     ip.set_defaults(func=cmd_inspect_preview)
 
     r = sub.add_parser("repair", help="修复损坏文件并无损导出")
@@ -144,6 +147,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("-o", "--output", help="输出路径（默认：<原名>.repaired.<参考扩展名>）")
     r.add_argument("--json", action="store_true")
     r.add_argument("--progress", action="store_true", help="输出 JSON-Lines 实时进度")
+    r.add_argument("--lang", choices=("zh", "en"), default="zh")
     r.set_defaults(func=cmd_repair)
     return p
 

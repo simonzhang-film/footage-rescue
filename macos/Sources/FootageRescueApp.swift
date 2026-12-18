@@ -15,13 +15,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct FootageRescueApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @AppStorage("footageRescue.language") private var langRaw: String = AppLanguage.zh.rawValue
+
+    private var lang: AppLanguage {
+        AppLanguage(rawValue: langRaw) ?? .zh
+    }
 
     var body: some Scene {
-        WindowGroup("Footage Rescue · 断电素材急救") {
+        WindowGroup(L10n(lang: lang).windowTitle) {
             ContentView()
                 .preferredColorScheme(.dark)
         }
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 1040, height: 680)
+        .defaultSize(width: 1060, height: 680)
+        .commands {
+            CommandMenu(L10n(lang: lang).menuLanguageSection) {
+                Button(L10n(lang: lang).menuToggleLanguage) {
+                    langRaw = lang.toggled.rawValue
+                }
+                .keyboardShortcut("l", modifiers: [.command])
+
+                Divider()
+
+                ForEach(AppLanguage.allCases) { item in
+                    Button(item.displayName) {
+                        langRaw = item.rawValue
+                    }
+                    .disabled(item == lang)
+                }
+            }
+        }
     }
 }

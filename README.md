@@ -36,12 +36,12 @@ python3 -m unittest discover -s tests -v
 
 ## macOS 原生客户端
 
-项目已包含原生 SwiftUI macOS 应用（支持拖拽文件、自动匹配同目录参考样片、0 字节文件保卡告警、前 6 秒代理预览、实时进度与一键无损导出）：
+项目已包含原生 SwiftUI macOS 应用（支持**中英文一键切换 `中 | EN` / `⌘L`**、拖拽文件、自动匹配同目录参考样片、0 字节文件保卡告警、前 6 秒 20% 透明度居中水印预览与下载、实时进度与一键无损导出）：
 
 ```bash
 cd footage-rescue
-bash macos/build_app.sh          # 编译 FootageRescue.app
-bash macos/build_dmg.sh 0.3.0    # 打包 macOS DMG 安装包
+bash macos/build_app.sh          # 编译 FootageRescue.app (v0.4.0)
+bash macos/build_dmg.sh 0.4.0    # 打包 macOS DMG 安装包
 open macos/build/FootageRescue.app
 ```
 
@@ -50,7 +50,7 @@ open macos/build/FootageRescue.app
 ```
 footage-rescue/
 ├── macos/                        # 原生 SwiftUI macOS App
-│   ├── Sources/                  # Models / EngineBridge / ContentView / App
+│   ├── Sources/                  # Localization / Models / EngineBridge / ContentView / App
 │   ├── make_icon.swift           # CoreGraphics 生成标准 .icns 图标
 │   └── build_app.sh              # 一键编译打包 FootageRescue.app
 ├── src/footage_rescue/

@@ -1,13 +1,4 @@
-"""macOS 原生可播预览生成（带居中 20% 透明度“恢复预览”水印）。
-
-背景：macOS AVFoundation / QuickTime 无法原生硬件解码索尼 10-bit 4:2:2 XAVC（avc1/hvc1）。
-因此预览阶段采用两步：
-1. 用 slice_scan + build_output 在百毫秒内无损切出前 6 秒原始片（不拷贝整段几十 GB）；
-2. 用 ffmpeg 将这 6 秒极速转码为 960px 宽的 8-bit H.264 + AAC 代理预览片（优先使用苹果
-   h264_videotoolbox 硬件编码），并在画面正中央叠加 20% 透明度的“恢复预览”中文水印，
-   同时输出带水印的首帧缩略图。
-（正式导出完整成片时完全不重编码、不加水印，100% 保持原片 10-bit 4:2:2 与 rtmd 陀螺仪。）
-"""
+"""macOS 原生可播预览生成（支持中英文居中 20% 透明度水印：恢复预览 / RECOVERY PREVIEW）。"""
 
 from __future__ import annotations
 
@@ -18,10 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .builder import build_output, slice_scan
+from .i18n import norm_lang, tr
 from .profile import ReferenceProfile
 from .scanner import ProgressCallback, ScanResult
 
-WATERMARK_PATH = Path(__file__).resolve().parent / "assets" / "watermark_preview.png"
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 
 @dataclass
@@ -30,6 +22,15 @@ class PreviewArtifact:
     poster_path: str | None
     duration_seconds: float
     note: str = ""
+
+
+def _watermark_path(lang: str) -> Path | None:
+    if norm_lang(lang) == "en":
+        en = ASSETS_DIR / "watermark_preview_en.png"
+        if en.is_file():
+            return en
+    zh = ASSETS_DIR / "watermark_preview.png"
+    return zh if zh.is_file() else None
 
 
 def _find_ffmpeg() -> str | None:
@@ -56,17 +57,16 @@ def _video_filter_with_watermark(has_watermark: bool) -> list[str]:
     return ["-map", "0:v:0", "-vf", "scale=min(960\\,iw):-2,format=yuv420p"]
 
 
-def _run_transcode(ffmpeg: str, raw_slice: str, out_mp4: str, use_vt: bool) -> bool:
+def _run_transcode(ffmpeg: str, raw_slice: str, out_mp4: str, wm: Path | None, use_vt: bool) -> bool:
     vcodec = (
         ["-c:v", "h264_videotoolbox", "-b:v", "4M", "-allow_sw", "1"]
         if use_vt
         else ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "24"]
     )
-    has_wm = WATERMARK_PATH.is_file()
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", raw_slice]
-    if has_wm:
-        cmd += ["-i", str(WATERMARK_PATH)]
-    cmd += _video_filter_with_watermark(has_wm)
+    if wm is not None:
+        cmd += ["-i", str(wm)]
+    cmd += _video_filter_with_watermark(wm is not None)
     cmd += [
         "-map", "0:a:0?",
         *vcodec,
@@ -78,11 +78,10 @@ def _run_transcode(ffmpeg: str, raw_slice: str, out_mp4: str, use_vt: bool) -> b
     return r.returncode == 0 and os.path.exists(out_mp4) and os.path.getsize(out_mp4) > 0
 
 
-def _extract_poster(ffmpeg: str, raw_slice: str, poster_jpg: str) -> str | None:
-    has_wm = WATERMARK_PATH.is_file()
+def _extract_poster(ffmpeg: str, raw_slice: str, poster_jpg: str, wm: Path | None) -> str | None:
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", raw_slice]
-    if has_wm:
-        cmd += ["-i", str(WATERMARK_PATH)]
+    if wm is not None:
+        cmd += ["-i", str(wm)]
         fc = (
             "[0:v]scale=min(960\\,iw):-2[base];"
             "[1:v][base]scale2ref=w=main_w*0.58:h=ow*340/1280[wm][ref];"
@@ -103,18 +102,20 @@ def generate_preview(
     *,
     max_seconds: float = 6.0,
     progress_cb: ProgressCallback | None = None,
+    lang: str = "zh",
 ) -> PreviewArtifact:
     d = Path(preview_dir)
     d.mkdir(parents=True, exist_ok=True)
     raw_slice = str(d / "raw_preview.mp4")
     proxy_mp4 = str(d / "preview_proxy.mp4")
     poster_jpg = str(d / "poster.jpg")
+    wm = _watermark_path(lang)
 
     if progress_cb:
-        progress_cb("preview", 0, 2, "正在切出前 6 秒无损预览片…")
+        progress_cb("preview", 0, 2, tr(lang, "preview_slice"))
 
     sliced = slice_scan(scan, max_seconds=max_seconds)
-    rep = build_output(ref, sliced, raw_slice)
+    rep = build_output(ref, sliced, raw_slice, lang=lang)
 
     ffmpeg = _find_ffmpeg()
     if ffmpeg is None:
@@ -122,18 +123,18 @@ def generate_preview(
             video_path=raw_slice,
             poster_path=None,
             duration_seconds=rep.duration_seconds,
-            note="未找到 ffmpeg，已直接输出原始预览片（10-bit 4:2:2 在系统原生播放器中可能无法显示画面）。",
+            note=tr(lang, "preview_no_ffmpeg"),
         )
 
     if progress_cb:
-        progress_cb("preview", 1, 2, "正在生成带“恢复预览”水印的可播预览…")
+        progress_cb("preview", 1, 2, tr(lang, "preview_transcode"))
 
-    poster = _extract_poster(ffmpeg, raw_slice, poster_jpg)
+    poster = _extract_poster(ffmpeg, raw_slice, poster_jpg, wm)
 
     # 优先苹果硬件编码，失败则回退软件 ultrafast
-    ok = _run_transcode(ffmpeg, raw_slice, proxy_mp4, use_vt=True)
+    ok = _run_transcode(ffmpeg, raw_slice, proxy_mp4, wm, use_vt=True)
     if not ok:
-        ok = _run_transcode(ffmpeg, raw_slice, proxy_mp4, use_vt=False)
+        ok = _run_transcode(ffmpeg, raw_slice, proxy_mp4, wm, use_vt=False)
 
     try:
         os.unlink(raw_slice)
@@ -141,7 +142,7 @@ def generate_preview(
         pass
 
     if progress_cb:
-        progress_cb("preview", 2, 2, "预览已就绪")
+        progress_cb("preview", 2, 2, tr(lang, "preview_ready"))
 
     if ok:
         return PreviewArtifact(
@@ -153,5 +154,5 @@ def generate_preview(
         video_path=None,
         poster_path=poster,
         duration_seconds=rep.duration_seconds,
-        note="代理预览转码失败，仍可直接导出完整无损成片。",
+        note=tr(lang, "preview_fail"),
     )

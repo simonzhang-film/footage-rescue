@@ -78,11 +78,11 @@ final class EngineBridge: @unchecked Sendable {
     }
 
     /// 一次性命令（用于 auto-match）
-    func runAutoMatch(brokenPath: String) async throws -> AutoMatchResult {
+    func runAutoMatch(brokenPath: String, lang: AppLanguage) async throws -> AutoMatchResult {
         try await withCheckedThrowingContinuation { cont in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
-                    let proc = try self.makeProcess(args: ["auto-match", brokenPath])
+                    let proc = try self.makeProcess(args: ["auto-match", brokenPath, "--lang", lang.rawValue])
                     let outPipe = Pipe()
                     let errPipe = Pipe()
                     proc.standardOutput = outPipe

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .brands import detect_brand
+from .i18n import tr
 from .profile import load_reference
 from .scanner import Scanner
 
@@ -40,10 +41,10 @@ class MatchCandidate:
         }
 
 
-def auto_match(broken_path: str, search_dir: str | None = None) -> dict:
+def auto_match(broken_path: str, search_dir: str | None = None, lang: str = "zh") -> dict:
     p = Path(broken_path)
     if not p.exists():
-        raise FileNotFoundError(f"找不到文件：{broken_path}")
+        raise FileNotFoundError(f"File not found: {broken_path}" if lang == "en" else f"找不到文件：{broken_path}")
 
     size = p.stat().st_size
     brand = detect_brand(broken_path, None)
@@ -51,19 +52,14 @@ def auto_match(broken_path: str, search_dir: str | None = None) -> dict:
         "broken": str(p),
         "size_bytes": size,
         "is_zero_byte": size == 0,
-        "brand": brand.name if brand else None,
+        "brand": brand.display_name(lang) if brand else None,
         "best_ref": None,
         "candidates": [],
         "notice": "",
     }
 
     if size == 0:
-        result["notice"] = (
-            "这是一个 0 字节空文件：相机断电前尚未把 exFAT 目录项的文件大小刷盘"
-            "（常见于索尼三代机如 A7R3/A7M3，或四代机录制极短时间断电）。"
-            "直接从电脑拷贝出的 0 字节文件不含任何画面数据；请立刻停止使用原存储卡、"
-            "不要格式化，后续需要通过专业底层扇区扫描（Carving）从原卡恢复。"
-        )
+        result["notice"] = tr(lang, "notice_zero_byte")
         return result
 
     folder = Path(search_dir) if search_dir else p.parent
@@ -129,9 +125,9 @@ def auto_match(broken_path: str, search_dir: str | None = None) -> dict:
             try:
                 ref_brand = detect_brand(broken_path, load_reference(candidates[0].path))
                 if ref_brand:
-                    result["brand"] = ref_brand.name
+                    result["brand"] = ref_brand.display_name(lang)
             except Exception:
                 pass
     else:
-        result["notice"] = "同目录未自动匹配到参数一致的参考样本，请手动选择一段同机身同参数拍摄的正常视频。"
+        result["notice"] = tr(lang, "notice_no_match")
     return result

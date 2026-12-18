@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/macos/build"
 APP="$BUILD/FootageRescue.app"
-VERSION="${1:-0.3.0}"
+VERSION="${1:-0.4.0}"
 STAGE="$BUILD/dmg_stage"
 DMG="$BUILD/FootageRescue-${VERSION}-macOS.dmg"
 
@@ -28,7 +28,8 @@ Footage Rescue (macOS) 安装说明
 3. 使用流程：
    - 拖入断电损坏的素材（如索尼 .RSV / 松下 .MDT / 截断 .MP4）；
    - 软件会自动匹配同目录下的同参数参考样片；
-   - 点击“扫描并生成免费预览”查看画面，可点“下载预览…”保存带“恢复预览”居中半透明水印的片段发给客户验货；
+   - 点击右上角「中 | EN」或按 ⌘L 可随时切换中英文界面与双语水印（恢复预览 / RECOVERY PREVIEW）；
+   - 点击“扫描并生成免费预览”查看画面，可点“下载预览…”保存带居中 20% 透明度水印的片段发给客户验货；
    - 确认无误后点击“导出完整无损成片…”，零重编码还原 10-bit 4:2:2 原画质与 rtmd 陀螺仪元数据。
 TXT
 

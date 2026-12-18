@@ -20,6 +20,7 @@ from functools import reduce
 from typing import Callable
 
 from .boxes import iter_top_level
+from .i18n import tr
 from .nal import looks_like_truncated_au, read_access_unit
 from .profile import KIND_FIXED, KIND_VIDEO, ReferenceProfile, TrackProfile
 
@@ -176,6 +177,7 @@ class Scanner:
         max_bytes: int | None = None,
         progress_cb: ProgressCallback | None = None,
         cancel_check: CancelCheck | None = None,
+        lang: str = "zh",
     ) -> ScanResult:
         start, end = locate_mdat(path)
         if max_bytes is not None:
@@ -184,24 +186,24 @@ class Scanner:
         tracks = {t.track_id: RecoveredTrack(t) for t in self.ref.tracks
                   if t.kind in (KIND_VIDEO, KIND_FIXED)}
         vid = self.video.track_id
-        reason = "到达文件末尾"
+        reason = tr(lang, "stop_eof")
         last_report_pos = start
         report_step = max(total // 100, 2 * 1024 * 1024)
         if progress_cb:
-            progress_cb("scanning", 0, total, "正在扫描码流…")
+            progress_cb("scanning", 0, total, tr(lang, "scanning_start"))
         with open(path, "rb") as f:
             if end - start <= 0:
-                return ScanResult(path, start, end, start, tracks, "mdat 为空")
+                return ScanResult(path, start, end, start, tracks, tr(lang, "mdat_empty"))
             buf = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
             try:
                 pos = start
                 last: int | None = None
                 while pos < end:
                     if cancel_check and cancel_check():
-                        raise CancelledError("已取消扫描")
+                        raise CancelledError(tr(lang, "err_cancelled_scan"))
                     if progress_cb and pos - last_report_pos >= report_step:
                         vcount = tracks[vid].sample_count
-                        progress_cb("scanning", pos - start, total, f"已识别 {vcount} 帧视频…")
+                        progress_cb("scanning", pos - start, total, tr(lang, "scanning_frames", n=vcount))
                         last_report_pos = pos
                     au = self._video_at(buf, pos, end)
                     if au is not None:
@@ -218,23 +220,23 @@ class Scanner:
                         last = vid
                         continue
                     if self._truncated_video_at(buf, pos, end):
-                        reason = "到达文件末尾（尾部不完整帧已丢弃）"
+                        reason = tr(lang, "stop_tail_frame")
                         break
                     t = self._next_fixed_after(last)
                     if t is None:
                         if end - pos <= self.video.max_sample_size * 4:
-                            reason = "到达文件末尾（尾部不完整帧已丢弃）"
+                            reason = tr(lang, "stop_tail_frame")
                         else:
-                            reason = "遇到无法识别的数据（非视频帧，且参考样本中没有定长轨）"
+                            reason = tr(lang, "stop_unknown_no_fixed")
                         break
                     n = self._fixed_chunk_samples(buf, t, pos, end)
                     if n == 0:
                         if end - pos < t.fixed_sample_size or end - pos < 1024 * 1024:
-                            reason = "到达文件末尾（尾部不完整数据已丢弃）"
+                            reason = tr(lang, "stop_tail_data")
                         elif buf[pos:pos + min(4096, end - pos)] == b"\x00" * min(4096, end - pos):
-                            reason = "到达预分配空区（有效数据已全部恢复）"
+                            reason = tr(lang, "stop_prealloc")
                         else:
-                            reason = f"在偏移 {pos} 处无法继续识别数据"
+                            reason = tr(lang, "stop_offset", pos=pos)
                         break
                     rt = tracks[t.track_id]
                     rt.chunks.append((pos, n))
@@ -244,5 +246,5 @@ class Scanner:
                 buf.close()
         if progress_cb:
             vcount = tracks[vid].sample_count
-            progress_cb("scanning", total, total, f"扫描完成，共 {vcount} 帧")
+            progress_cb("scanning", total, total, tr(lang, "scanning_done", n=vcount))
         return ScanResult(path, start, end, pos, tracks, reason)

@@ -27,14 +27,16 @@ swiftc \
   -framework AVFoundation \
   -framework AVKit \
   -framework UniformTypeIdentifiers \
+  "$MACOS/Sources/Localization.swift" \
   "$MACOS/Sources/Models.swift" \
   "$MACOS/Sources/EngineBridge.swift" \
   "$MACOS/Sources/ContentView.swift" \
   "$MACOS/Sources/FootageRescueApp.swift" \
   -o "$MACOS_BIN/FootageRescue"
 
-echo "2/4 生成水印资源并嵌入本地修复内核…"
-swift "$MACOS/make_watermark.swift" "$ROOT/src/footage_rescue/assets/watermark_preview.png" >/dev/null
+echo "2/4 生成中英文水印资源并嵌入本地修复内核…"
+swift "$MACOS/make_watermark.swift" "$ROOT/src/footage_rescue/assets/watermark_preview.png" "恢复预览" >/dev/null
+swift "$MACOS/make_watermark.swift" "$ROOT/src/footage_rescue/assets/watermark_preview_en.png" "RECOVERY PREVIEW" >/dev/null
 cp -R "$ROOT/src/footage_rescue" "$RES/engine/"
 find "$RES/engine" -name "__pycache__" -type d -exec rm -rf {} +
 
@@ -64,9 +66,9 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.3.0</string>
+  <string>0.4.0</string>
   <key>CFBundleVersion</key>
-  <string>3</string>
+  <string>4</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>NSHighResolutionCapable</key>

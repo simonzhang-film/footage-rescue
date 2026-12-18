@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from .brands import detect_brand
 from .builder import BuildReport, build_output
+from .i18n import tr
 from .preview import PreviewArtifact, generate_preview
 from .profile import KIND_VIDEO, ReferenceProfile, load_reference
 from .scanner import CancelCheck, ProgressCallback, Scanner, ScanResult
@@ -97,14 +98,15 @@ def default_output_path(broken: str, ref: str) -> str:
     return f"{stem}.repaired{ext}"
 
 
-def _check_broken_nonzero(broken: str) -> None:
+def _check_broken_nonzero(broken: str, lang: str = "zh") -> None:
     if not os.path.exists(broken):
-        raise FileNotFoundError(f"找不到损坏文件：{broken}")
+        raise FileNotFoundError(f"File not found: {broken}" if lang == "en" else f"找不到损坏文件：{broken}")
     if os.path.getsize(broken) == 0:
-        raise ValueError(
-            "该损坏文件大小为 0 字节，不含可读取的视频数据。"
-            "请保留原存储卡勿格式化，后续需通过底层原卡扇区扫描（Carving）恢复。"
-        )
+        raise ValueError(tr(lang, "err_zero_byte"))
+
+
+def _is_prealloc_stop(stop_reason: str) -> bool:
+    return ("预分配空区" in stop_reason) or ("pre-allocated zero" in stop_reason)
 
 
 def inspect_and_preview(
@@ -115,31 +117,37 @@ def inspect_and_preview(
     max_preview_seconds: float = 6.0,
     progress_cb: ProgressCallback | None = None,
     cancel_check: CancelCheck | None = None,
+    lang: str = "zh",
 ) -> InspectPreviewResult:
-    _check_broken_nonzero(broken)
+    _check_broken_nonzero(broken, lang=lang)
     if progress_cb:
-        progress_cb("analyzing", 0, 1, "正在解析参考样本结构…")
+        progress_cb("analyzing", 0, 1, tr(lang, "analyzing_ref"))
     ref = load_reference(reference)
     brand = detect_brand(broken, ref)
     scanner = Scanner(ref)
-    warnings = [f"轨道 {t.track_id}（{t.codec_fourcc}）：{t.reason}" for t in scanner.unsupported]
-    scan = scanner.scan(broken, progress_cb=progress_cb, cancel_check=cancel_check)
-    if scan.recovered_ratio < 0.95 and "预分配空区" not in scan.stop_reason:
-        warnings.append(f"仅识别了 {scan.recovered_ratio:.1%} 的数据区：{scan.stop_reason}")
+    warnings = [
+        tr(lang, "warn_unsupported", tid=t.track_id, codec=t.codec_fourcc,
+           reason=tr(lang, "reason_varlen"))
+        for t in scanner.unsupported
+    ]
+    scan = scanner.scan(broken, progress_cb=progress_cb, cancel_check=cancel_check, lang=lang)
+    if scan.recovered_ratio < 0.95 and not _is_prealloc_stop(scan.stop_reason):
+        warnings.append(tr(lang, "warn_partial", ratio=f"{scan.recovered_ratio:.1%}", reason=scan.stop_reason))
 
     vid_rt = next((rt for rt in scan.tracks.values() if rt.profile.kind == KIND_VIDEO), None)
     if vid_rt is None or vid_rt.sample_count == 0:
-        raise ValueError("未能从损坏文件中识别出任何有效视频帧，请确认参考样本与损坏文件是否同机身同参数。")
+        raise ValueError(tr(lang, "err_no_video"))
 
     preview: PreviewArtifact | None = None
     if preview_dir:
         preview = generate_preview(
-            ref, scan, preview_dir, max_seconds=max_preview_seconds, progress_cb=progress_cb
+            ref, scan, preview_dir, max_seconds=max_preview_seconds,
+            progress_cb=progress_cb, lang=lang,
         )
     return InspectPreviewResult(
         ref, scan, preview,
-        brand.name if brand else None,
-        list(brand.tips) if brand else [],
+        brand.display_name(lang) if brand else None,
+        brand.tips(lang) if brand else [],
         warnings,
     )
 
@@ -151,20 +159,25 @@ def repair(
     *,
     progress_cb: ProgressCallback | None = None,
     cancel_check: CancelCheck | None = None,
+    lang: str = "zh",
 ) -> RepairResult:
-    _check_broken_nonzero(broken)
+    _check_broken_nonzero(broken, lang=lang)
     if os.path.abspath(broken) == os.path.abspath(output or ""):
-        raise ValueError("输出路径不能与损坏文件相同（本工具从不覆盖原文件）")
+        raise ValueError(tr(lang, "err_same_path"))
     if progress_cb:
-        progress_cb("analyzing", 0, 1, "正在解析参考样本结构…")
+        progress_cb("analyzing", 0, 1, tr(lang, "analyzing_ref"))
     ref = load_reference(reference)
     brand = detect_brand(broken, ref)
     scanner = Scanner(ref)
-    warnings = [f"轨道 {t.track_id}（{t.codec_fourcc}）：{t.reason}" for t in scanner.unsupported]
-    scan = scanner.scan(broken, progress_cb=progress_cb, cancel_check=cancel_check)
+    warnings = [
+        tr(lang, "warn_unsupported", tid=t.track_id, codec=t.codec_fourcc,
+           reason=tr(lang, "reason_varlen"))
+        for t in scanner.unsupported
+    ]
+    scan = scanner.scan(broken, progress_cb=progress_cb, cancel_check=cancel_check, lang=lang)
     out = output or default_output_path(broken, reference)
-    build = build_output(ref, scan, out, progress_cb=progress_cb, cancel_check=cancel_check)
-    if scan.recovered_ratio < 0.95 and "预分配空区" not in scan.stop_reason:
-        warnings.append(f"仅识别了 {scan.recovered_ratio:.1%} 的数据区：{scan.stop_reason}")
-    return RepairResult(ref, scan, build, brand.name if brand else None,
-                        list(brand.tips) if brand else [], warnings)
+    build = build_output(ref, scan, out, progress_cb=progress_cb, cancel_check=cancel_check, lang=lang)
+    if scan.recovered_ratio < 0.95 and not _is_prealloc_stop(scan.stop_reason):
+        warnings.append(tr(lang, "warn_partial", ratio=f"{scan.recovered_ratio:.1%}", reason=scan.stop_reason))
+    return RepairResult(ref, scan, build, brand.display_name(lang) if brand else None,
+                        brand.tips(lang) if brand else [], warnings)

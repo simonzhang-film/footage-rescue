@@ -1,43 +1,60 @@
-"""品牌适配层。
-
-当前职责：根据损坏文件扩展名、ftyp 品牌与参考样本特征识别品牌，给出针对性提示。
-后续职责（路线图 Phase 2）：承载各家私有元数据轨的识别规则，例如
-Sony `rtmd`、DJI `djmd`、GoPro `gpmd`，以及佳能 `.DAT` 的块结构差异。
-"""
+"""品牌适配层（支持中英文名称与提示）。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
+from .i18n import norm_lang
 from .profile import ReferenceProfile
 
 
 @dataclass(frozen=True)
 class Brand:
     key: str
-    name: str
+    name_zh: str
+    name_en: str
     broken_exts: tuple[str, ...]
     ftyp_brands: tuple[str, ...]
     metadata_codecs: tuple[str, ...]
-    tips: tuple[str, ...]
+    tips_zh: tuple[str, ...]
+    tips_en: tuple[str, ...]
+
+    def display_name(self, lang: str = "zh") -> str:
+        return self.name_en if norm_lang(lang) == "en" else self.name_zh
+
+    def tips(self, lang: str = "zh") -> list[str]:
+        return list(self.tips_en if norm_lang(lang) == "en" else self.tips_zh)
 
 
 BRANDS: tuple[Brand, ...] = (
-    Brand("sony", "索尼 Sony", (".rsv",), ("XAVC",), ("rtmd",), (
-        "先把卡插回原机身开机进入回放，部分机型会自动恢复；无效再用本工具。",
-        "参考样本须与损坏素材同机身、同分辨率、同帧率、同编码（XAVC S / HS / S-I）。",
-    )),
-    Brand("panasonic", "松下 Panasonic", (".mdt",), ("pana",), (), (
-        "LPCM 录制的 .MDT 可先试官方 LUMIX Repair Tool。",
-    )),
-    Brand("canon", "佳能 Canon", (".dat",), ("CAEP",), (), (
-        "佳能 .DAT 的块结构因产品线而异，目前属于实验性支持。",
-    )),
-    Brand("dji", "大疆 DJI", (), (), ("djmd", "dbgi"), (
-        "大疆断电文件通常仍是 .MP4/.MOV 扩展名；参考样本请用同一台机器同一档位。",
-    )),
-    Brand("gopro", "GoPro", (), (), ("gpmd",), ()),
+    Brand(
+        "sony", "索尼 Sony", "Sony", (".rsv",), ("XAVC",), ("rtmd",),
+        (
+            "先把卡插回原机身开机进入回放，部分机型会自动恢复；无效再用本工具。",
+            "参考样本须与损坏素材同机身、同分辨率、同帧率、同编码（XAVC S / HS / S-I）。",
+        ),
+        (
+            "Try inserting the card back into the original Sony body in Playback mode first; use this tool if in-camera recovery fails.",
+            "The reference clip must match the same camera, resolution, frame rate, and codec (XAVC S / HS / S-I).",
+        ),
+    ),
+    Brand(
+        "panasonic", "松下 Panasonic", "Panasonic", (".mdt",), ("pana",), (),
+        ("LPCM 录制的 .MDT 可先试官方 LUMIX Repair Tool。",),
+        ("For LPCM .MDT files, Panasonic also offers the official LUMIX Repair Tool.",),
+    ),
+    Brand(
+        "canon", "佳能 Canon", "Canon", (".dat",), ("CAEP",), (),
+        ("佳能 .DAT 的块结构因产品线而异，目前属于实验性支持。",),
+        ("Canon .DAT chunk layouts vary by body line and are currently experimental.",),
+    ),
+    Brand(
+        "dji", "大疆 DJI", "DJI", (), (), ("djmd", "dbgi"),
+        ("大疆断电文件通常仍是 .MP4/.MOV 扩展名；参考样本请用同一台机器同一档位。",),
+        ("Truncated DJI files usually keep the .MP4/.MOV extension; use a reference clip recorded with identical settings.",),
+    ),
+    Brand("gopro", "GoPro", "GoPro", (), (), ("gpmd",), (), ()),
 )
 
 

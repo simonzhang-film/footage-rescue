@@ -49,7 +49,7 @@ final class RescueViewModel: ObservableObject {
         inspectResult != nil && brokenURL != nil && refURL != nil && !isBusy
     }
 
-    func setBrokenFile(_ url: URL) {
+    func setBrokenFile(_ url: URL, lang: AppLanguage) {
         cleanupPreview()
         brokenURL = url
         refURL = nil
@@ -67,12 +67,21 @@ final class RescueViewModel: ObservableObject {
         }
 
         // 自动检测 0B 文件并匹配同目录最佳参考样片
+        refreshAutoMatch(url: url, lang: lang, keepExistingRef: false)
+    }
+
+    func refreshMatchForLanguage(_ lang: AppLanguage) {
+        guard let url = brokenURL, !isBusy else { return }
+        refreshAutoMatch(url: url, lang: lang, keepExistingRef: true)
+    }
+
+    private func refreshAutoMatch(url: URL, lang: AppLanguage, keepExistingRef: Bool) {
         isMatching = true
         Task {
             do {
-                let res = try await bridge.runAutoMatch(brokenPath: url.path)
+                let res = try await bridge.runAutoMatch(brokenPath: url.path, lang: lang)
                 self.matchInfo = res
-                if let best = res.bestRef {
+                if !keepExistingRef, let best = res.bestRef {
                     self.refURL = URL(fileURLWithPath: best)
                 }
             } catch {
@@ -91,8 +100,9 @@ final class RescueViewModel: ObservableObject {
         cleanupPreview()
     }
 
-    func startInspectAndPreview() {
+    func startInspectAndPreview(lang: AppLanguage) {
         guard let broken = brokenURL, let ref = refURL else { return }
+        let l10n = L10n(lang: lang)
         cleanupPreview()
         errorMessage = nil
         exportResult = nil
@@ -102,7 +112,7 @@ final class RescueViewModel: ObservableObject {
         busyMode = "inspect"
         progressPhase = "analyzing"
         progressValue = 0
-        progressMessage = "正在初始化…"
+        progressMessage = l10n.initMessage
 
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FootageRescue-\(UUID().uuidString)", isDirectory: true)
@@ -117,6 +127,7 @@ final class RescueViewModel: ObservableObject {
                         "--ref", ref.path,
                         "--preview-dir", tempDir.path,
                         "--seconds", "6",
+                        "--lang", lang.rawValue,
                         "--progress",
                     ],
                     doneType: InspectDonePayload.self
@@ -137,16 +148,17 @@ final class RescueViewModel: ObservableObject {
         }
     }
 
-    func downloadPreviewVideo() {
+    func downloadPreviewVideo(lang: AppLanguage) {
         guard let srcPath = inspectResult?.previewVideo,
               let broken = brokenURL,
               FileManager.default.fileExists(atPath: srcPath) else { return }
+        let l10n = L10n(lang: lang)
 
         let panel = NSSavePanel()
-        panel.title = "下载带水印预览视频"
-        panel.prompt = "保存预览视频"
+        panel.title = l10n.savePreviewPanelTitle
+        panel.prompt = l10n.savePreviewPanelPrompt
         let stem = broken.deletingPathExtension().lastPathComponent
-        panel.nameFieldStringValue = "\(stem)_恢复预览.mp4"
+        panel.nameFieldStringValue = l10n.previewVideoFilename(stem)
         panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
             ?? broken.deletingLastPathComponent()
         panel.allowedContentTypes = [.mpeg4Movie]
@@ -162,20 +174,21 @@ final class RescueViewModel: ObservableObject {
             savedPreviewURL = dest
             errorMessage = nil
         } catch {
-            errorMessage = "保存预览视频失败：\(error.localizedDescription)"
+            errorMessage = l10n.savePreviewError(error.localizedDescription)
         }
     }
 
-    func downloadPosterImage() {
+    func downloadPosterImage(lang: AppLanguage) {
         guard let srcPath = inspectResult?.posterImage,
               let broken = brokenURL,
               FileManager.default.fileExists(atPath: srcPath) else { return }
+        let l10n = L10n(lang: lang)
 
         let panel = NSSavePanel()
-        panel.title = "保存带水印预览截图"
-        panel.prompt = "保存截图"
+        panel.title = l10n.savePosterPanelTitle
+        panel.prompt = l10n.savePosterPanelPrompt
         let stem = broken.deletingPathExtension().lastPathComponent
-        panel.nameFieldStringValue = "\(stem)_恢复预览截图.jpg"
+        panel.nameFieldStringValue = l10n.posterFilename(stem)
         panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
             ?? broken.deletingLastPathComponent()
         panel.allowedContentTypes = [.jpeg]
@@ -191,7 +204,7 @@ final class RescueViewModel: ObservableObject {
             savedPreviewURL = dest
             errorMessage = nil
         } catch {
-            errorMessage = "保存预览截图失败：\(error.localizedDescription)"
+            errorMessage = l10n.savePosterError(error.localizedDescription)
         }
     }
 
@@ -200,12 +213,13 @@ final class RescueViewModel: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    func startExport() {
+    func startExport(lang: AppLanguage) {
         guard let broken = brokenURL, let ref = refURL else { return }
+        let l10n = L10n(lang: lang)
 
         let panel = NSSavePanel()
-        panel.title = "导出无损修复成片"
-        panel.prompt = "开始无损导出"
+        panel.title = l10n.exportPanelTitle
+        panel.prompt = l10n.exportPanelPrompt
         let ext = ref.pathExtension.isEmpty ? "MP4" : ref.pathExtension
         let stem = broken.deletingPathExtension().lastPathComponent
         panel.nameFieldStringValue = "\(stem)_repaired.\(ext)"
@@ -220,7 +234,7 @@ final class RescueViewModel: ObservableObject {
         busyMode = "export"
         progressPhase = "scanning"
         progressValue = 0
-        progressMessage = "准备无损导出…"
+        progressMessage = l10n.prepareExportMessage
 
         Task {
             do {
@@ -230,6 +244,7 @@ final class RescueViewModel: ObservableObject {
                         broken.path,
                         "--ref", ref.path,
                         "-o", dest.path,
+                        "--lang", lang.rawValue,
                         "--progress",
                     ],
                     doneType: ExportDonePayload.self
@@ -302,12 +317,21 @@ final class RescueViewModel: ObservableObject {
 // MARK: - 主界面
 
 struct ContentView: View {
+    @AppStorage("footageRescue.language") private var langRaw: String = AppLanguage.zh.rawValue
     @StateObject private var vm = RescueViewModel()
+
+    private var lang: AppLanguage {
+        AppLanguage(rawValue: langRaw) ?? .zh
+    }
+
+    private var l10n: L10n {
+        L10n(lang: lang)
+    }
 
     var body: some View {
         HStack(spacing: 0) {
             leftSidebar
-                .frame(width: 340)
+                .frame(width: 356)
                 .background(Color(nsColor: .windowBackgroundColor))
 
             Divider()
@@ -316,7 +340,12 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(nsColor: .controlBackgroundColor).opacity(0.45))
         }
-        .frame(minWidth: 980, minHeight: 650)
+        .frame(minWidth: 1000, minHeight: 650)
+        .onChange(of: langRaw) { _, newValue in
+            if let newLang = AppLanguage(rawValue: newValue) {
+                vm.refreshMatchForLanguage(newLang)
+            }
+        }
         .onDisappear { vm.cleanupPreview() }
     }
 
@@ -324,7 +353,7 @@ struct ContentView: View {
 
     private var leftSidebar: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // 顶部品牌头
+            // 顶部品牌头 + 中英文切换开关
             HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -339,31 +368,39 @@ struct ContentView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Footage Rescue")
-                        .font(.system(size: 16, weight: .bold))
-                    Text("相机断电素材无损急救 · 本地引擎")
-                        .font(.system(size: 11))
+                        .font(.system(size: 15, weight: .bold))
+                    Text(l10n.appSubtitle)
+                        .font(.system(size: 10.5))
                         .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
-                Spacer()
+                Spacer(minLength: 4)
+                LanguageSwitchPill(selected: Binding(
+                    get: { lang },
+                    set: { langRaw = $0.rawValue }
+                ))
             }
             .padding(.bottom, 4)
 
             // 1. 损坏素材拖入区
             VStack(alignment: .leading, spacing: 8) {
-                Label("1. 损坏文件（.RSV / .MDT / .MP4）", systemImage: "exclamationmark.triangle.fill")
+                Label(l10n.step1Header, systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(.primary)
 
                 FileDropBox(
-                    title: "拖入断电损坏的视频文件",
-                    subtitle: "支持 Sony .RSV · DJI .MP4 · Panasonic .MDT",
+                    title: l10n.step1DropTitle,
+                    subtitle: l10n.step1DropSubtitle,
+                    replaceLabel: l10n.clickToReplace,
                     selectedURL: vm.brokenURL,
                     detail: vm.brokenURL != nil ? Formatters.bytes(vm.brokenSize) : nil,
                     badge: vm.matchInfo?.brand,
                     accent: .orange,
-                    onDropURL: { vm.setBrokenFile($0) },
+                    onDropURL: { vm.setBrokenFile($0, lang: lang) },
                     onTapBrowse: {
-                        vm.openPanel(title: "选择损坏的素材文件", allowed: []) { vm.setBrokenFile($0) }
+                        vm.openPanel(title: l10n.step1OpenTitle, allowed: []) {
+                            vm.setBrokenFile($0, lang: lang)
+                        }
                     }
                 )
             }
@@ -375,7 +412,7 @@ struct ContentView: View {
                         .foregroundColor(.orange)
                         .font(.system(size: 15))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("检测到 0 字节空文件")
+                        Text(l10n.zeroByteTitle)
                             .font(.system(size: 12, weight: .bold))
                             .foregroundColor(.orange)
                         Text(info.notice)
@@ -393,14 +430,14 @@ struct ContentView: View {
             // 2. 参考样本选择区
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Label("2. 同参数参考样本", systemImage: "checkmark.seal.fill")
+                    Label(l10n.step2Header, systemImage: "checkmark.seal.fill")
                         .font(.system(size: 12, weight: .semibold))
                     Spacer()
                     if vm.isMatching {
                         ProgressView().scaleEffect(0.55)
-                        Text("匹配同目录…").font(.system(size: 11)).foregroundColor(.secondary)
+                        Text(l10n.matchingFolder).font(.system(size: 11)).foregroundColor(.secondary)
                     } else if let best = vm.matchInfo?.candidates.first, best.path == vm.refURL?.path {
-                        Text("自动匹配 \(Formatters.percent(best.score))")
+                        Text(l10n.autoMatchedBadge(Formatters.percent(best.score)))
                             .font(.system(size: 10, weight: .semibold))
                             .padding(.horizontal, 7).padding(.vertical, 2)
                             .background(Color.green.opacity(0.18))
@@ -410,23 +447,23 @@ struct ContentView: View {
                 }
 
                 FileDropBox(
-                    title: "拖入同机身同参数正常样片",
-                    subtitle: "选中损坏文件后会自动匹配同目录样片",
+                    title: l10n.step2DropTitle,
+                    subtitle: l10n.step2DropSubtitle,
+                    replaceLabel: l10n.clickToReplace,
                     selectedURL: vm.refURL,
                     detail: vm.matchInfo?.candidates.first(where: { $0.path == vm.refURL?.path })?.codec,
                     badge: nil,
                     accent: .blue,
                     onDropURL: { vm.setReferenceFile($0) },
                     onTapBrowse: {
-                        vm.openPanel(title: "选择正常参考样片", allowed: [.mpeg4Movie, .quickTimeMovie]) {
+                        vm.openPanel(title: l10n.step2OpenTitle, allowed: [.mpeg4Movie, .quickTimeMovie]) {
                             vm.setReferenceFile($0)
                         }
                     }
                 )
 
-                // 若同目录有多个候选参考片，允许快速切换
                 if let cands = vm.matchInfo?.candidates, cands.count > 1 {
-                    Menu("切换同目录其他候选样本 (\(cands.count))") {
+                    Menu(l10n.switchCandidates(cands.count)) {
                         ForEach(cands) { c in
                             Button("\(c.name)  [\(c.codec) · \(Formatters.percent(c.score))]") {
                                 vm.setReferenceFile(URL(fileURLWithPath: c.path))
@@ -444,17 +481,17 @@ struct ContentView: View {
                 Image(systemName: "lock.shield.fill")
                     .foregroundColor(.green)
                     .font(.system(size: 12))
-                Text("全程本地只读扫描，绝不修改原卡或原文件")
+                Text(l10n.safetyNotice)
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
             }
 
             // 扫描与预览主按钮
             HStack(spacing: 8) {
-                Button(action: { vm.startInspectAndPreview() }) {
+                Button(action: { vm.startInspectAndPreview(lang: lang) }) {
                     HStack {
                         Image(systemName: "play.rectangle.on.rectangle.fill")
-                        Text(vm.isBusy && vm.busyMode == "inspect" ? "正在扫描并生成预览…" : "扫描并生成免费预览")
+                        Text(vm.isBusy && vm.busyMode == "inspect" ? l10n.scanButtonBusy : l10n.scanButtonIdle)
                             .fontWeight(.semibold)
                     }
                     .frame(maxWidth: .infinity)
@@ -466,7 +503,7 @@ struct ContentView: View {
                 .keyboardShortcut(.defaultAction)
 
                 if vm.isBusy {
-                    Button("取消") { vm.cancelTask() }
+                    Button(l10n.cancelButton) { vm.cancelTask() }
                         .buttonStyle(.bordered)
                         .controlSize(.large)
                 }
@@ -525,7 +562,7 @@ struct ContentView: View {
                     ProgressView()
                         .scaleEffect(1.1)
                         .tint(.white)
-                    Text(vm.progressMessage.isEmpty ? "正在分析素材…" : vm.progressMessage)
+                    Text(vm.progressMessage.isEmpty ? l10n.analyzingFallback : vm.progressMessage)
                         .font(.system(size: 13))
                         .foregroundColor(.white.opacity(0.85))
                 }
@@ -534,12 +571,13 @@ struct ContentView: View {
                     Image(systemName: "video.badge.waveform")
                         .font(.system(size: 40))
                         .foregroundColor(.white.opacity(0.28))
-                    Text("拖入损坏素材后点击“扫描并生成免费预览”")
+                    Text(l10n.emptyPreviewTitle)
                         .font(.system(size: 14, weight: .medium))
                         .foregroundColor(.white.opacity(0.65))
-                    Text("自动生成前 6 秒原生可播预览画面与声音 · 正式导出保持原片 10-bit 4:2:2 无重编码")
+                    Text(l10n.emptyPreviewSubtitle)
                         .font(.system(size: 11))
                         .foregroundColor(.white.opacity(0.4))
+                        .multilineTextAlignment(.center)
                 }
                 .padding()
             }
@@ -549,7 +587,7 @@ struct ContentView: View {
                     HStack(spacing: 8) {
                         HStack(spacing: 6) {
                             Circle().fill(Color.green).frame(width: 7, height: 7)
-                            Text("前 \(String(format: "%.1f", res.previewDuration)) 秒带水印预览 · 正式导出无水印零重编码")
+                            Text(l10n.previewPill(res.previewDuration))
                                 .font(.system(size: 11, weight: .medium))
                         }
                         .padding(.horizontal, 10).padding(.vertical, 5)
@@ -559,20 +597,20 @@ struct ContentView: View {
                         Spacer()
 
                         if vm.canSavePoster {
-                            Button(action: { vm.downloadPosterImage() }) {
-                                Label("存截图", systemImage: "camera.fill")
+                            Button(action: { vm.downloadPosterImage(lang: lang) }) {
+                                Label(l10n.savePosterShort, systemImage: "camera.fill")
                                     .font(.system(size: 11, weight: .medium))
                                     .padding(.horizontal, 9).padding(.vertical, 5)
                                     .background(.ultraThinMaterial)
                                     .cornerRadius(16)
                             }
                             .buttonStyle(.plain)
-                            .help("保存带“恢复预览”水印的高清截图")
+                            .help(l10n.savePosterHelp)
                         }
 
                         if vm.canDownloadPreview {
-                            Button(action: { vm.downloadPreviewVideo() }) {
-                                Label("下载预览视频", systemImage: "arrow.down.circle.fill")
+                            Button(action: { vm.downloadPreviewVideo(lang: lang) }) {
+                                Label(l10n.downloadPreviewShort, systemImage: "arrow.down.circle.fill")
                                     .font(.system(size: 11, weight: .semibold))
                                     .padding(.horizontal, 10).padding(.vertical, 5)
                                     .background(Color.accentColor.opacity(0.88))
@@ -580,7 +618,7 @@ struct ContentView: View {
                                     .cornerRadius(16)
                             }
                             .buttonStyle(.plain)
-                            .help("导出带居中 20% 透明度“恢复预览”水印的 MP4 预览片段发给客户验货")
+                            .help(l10n.downloadPreviewHelp)
                         }
                     }
                     Spacer()
@@ -595,25 +633,25 @@ struct ContentView: View {
     private func metricsGrid(_ res: InspectResult) -> some View {
         HStack(spacing: 12) {
             MetricTile(
-                title: "可恢复时长",
-                value: Formatters.duration(res.durationSeconds),
+                title: l10n.metricDuration,
+                value: Formatters.duration(res.durationSeconds, lang: lang),
                 icon: "clock.fill",
                 tint: .blue
             )
             MetricTile(
-                title: "数据识别率",
+                title: l10n.metricRatio,
                 value: Formatters.percent(res.recoveredRatio),
                 icon: "checkmark.circle.fill",
                 tint: res.recoveredRatio >= 0.95 ? .green : .orange
             )
             MetricTile(
-                title: "陀螺仪元数据",
-                value: res.hasRtmd ? "rtmd 无损保留" : "无元数据轨",
+                title: l10n.metricGyro,
+                value: res.hasRtmd ? l10n.metricGyroKept : l10n.metricGyroNone,
                 icon: "gyroscope",
                 tint: res.hasRtmd ? .purple : .secondary
             )
             MetricTile(
-                title: "预计成片体积",
+                title: l10n.metricEstSize,
                 value: Formatters.bytes(res.estimatedOutputBytes),
                 icon: "internaldrive.fill",
                 tint: .teal
@@ -624,7 +662,7 @@ struct ContentView: View {
     private func tracksCard(_ res: InspectResult) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("已识别轨道明细")
+                Text(l10n.tracksHeader)
                     .font(.system(size: 13, weight: .semibold))
                 Spacer()
                 Text(res.stopReason)
@@ -637,7 +675,7 @@ struct ContentView: View {
                     Image(systemName: t.iconName)
                         .frame(width: 20)
                         .foregroundColor(.accentColor)
-                    Text("轨道 \(t.trackId) · \(t.handlerDisplay)")
+                    Text(l10n.trackPrefix(t.trackId, t.handlerDisplay(lang: lang)))
                         .font(.system(size: 12, weight: .medium))
                     Text(t.codec.uppercased())
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -646,15 +684,15 @@ struct ContentView: View {
                         .cornerRadius(4)
                     Spacer()
                     if let kf = t.keyframes {
-                        Text("\(t.samples) 帧（\(kf) 关键帧）")
+                        Text(l10n.framesWithKeys(t.samples, kf))
                             .font(.system(size: 12))
                             .foregroundColor(.secondary)
                     } else {
-                        Text("\(t.samples) 样本")
+                        Text(l10n.sampleCount(t.samples))
                             .font(.system(size: 12))
                             .foregroundColor(.secondary)
                     }
-                    Text(Formatters.duration(t.seconds))
+                    Text(Formatters.duration(t.seconds, lang: lang))
                         .font(.system(size: 12, design: .monospaced))
                         .frame(width: 78, alignment: .trailing)
                 }
@@ -691,9 +729,9 @@ struct ContentView: View {
 
     private var howItWorksCard: some View {
         HStack(spacing: 14) {
-            StepHint(num: "1", title: "拖入损坏素材", desc: "支持索尼 .RSV、松下 .MDT、大疆截断 .MP4")
-            StepHint(num: "2", title: "自动匹配参考片", desc: "同目录自动验证编码与块交织，无需猜参数")
-            StepHint(num: "3", title: "确认预览再导出", desc: "零重编码保住 10-bit 4:2:2 与 rtmd 陀螺仪")
+            StepHint(badge: l10n.stepBadge("1"), title: l10n.guide1Title, desc: l10n.guide1Desc)
+            StepHint(badge: l10n.stepBadge("2"), title: l10n.guide2Title, desc: l10n.guide2Desc)
+            StepHint(badge: l10n.stepBadge("3"), title: l10n.guide3Title, desc: l10n.guide3Desc)
         }
     }
 
@@ -712,11 +750,11 @@ struct ContentView: View {
     // MARK: 底部导出栏
 
     private var bottomExportBar: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 if vm.isBusy {
                     HStack {
-                        Text(phaseLabel(vm.progressPhase))
+                        Text(l10n.phaseLabel(vm.progressPhase))
                             .font(.system(size: 12, weight: .semibold))
                         Text(vm.progressMessage)
                             .font(.system(size: 12))
@@ -730,26 +768,30 @@ struct ContentView: View {
                 } else if let exp = vm.exportResult {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
-                        Text("无损导出完成：\(URL(fileURLWithPath: exp.output).lastPathComponent)（\(Formatters.bytes(exp.bytesWritten)) · \(Formatters.duration(exp.durationSeconds))）")
-                            .font(.system(size: 12, weight: .medium))
-                            .lineLimit(1)
+                        Text(l10n.statusExportDone(
+                            URL(fileURLWithPath: exp.output).lastPathComponent,
+                            Formatters.bytes(exp.bytesWritten),
+                            Formatters.duration(exp.durationSeconds, lang: lang)
+                        ))
+                        .font(.system(size: 12, weight: .medium))
+                        .lineLimit(1)
                     }
                 } else if let saved = vm.savedPreviewURL {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.circle.fill").foregroundColor(.blue)
-                        Text("带水印预览已保存：\(saved.lastPathComponent)")
+                        Text(l10n.statusPreviewSaved(saved.lastPathComponent))
                             .font(.system(size: 12, weight: .medium))
                             .lineLimit(1)
-                        Button("在访达中显示") { vm.revealSavedPreviewInFinder() }
+                        Button(l10n.revealInFinder) { vm.revealSavedPreviewInFinder() }
                             .buttonStyle(.link)
                             .font(.system(size: 12))
                     }
                 } else if let res = vm.inspectResult {
-                    Text("可先下载带“恢复预览”水印片段发给客户验货，确认后再导出完整 \(Formatters.duration(res.durationSeconds)) 无损原片")
+                    Text(l10n.statusInspectReady(Formatters.duration(res.durationSeconds, lang: lang)))
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 } else {
-                    Text("就绪 · 等待导入素材")
+                    Text(l10n.statusReady)
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }
@@ -757,16 +799,16 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if vm.exportResult != nil && !vm.isBusy {
-                Button("在访达中显示") { vm.revealExportedInFinder() }
+                Button(l10n.revealInFinder) { vm.revealExportedInFinder() }
                     .buttonStyle(.bordered)
-                Button("播放成片") { vm.openExportedWithDefaultApp() }
+                Button(l10n.openExported) { vm.openExportedWithDefaultApp() }
                     .buttonStyle(.bordered)
             }
 
-            Button(action: { vm.downloadPreviewVideo() }) {
+            Button(action: { vm.downloadPreviewVideo(lang: lang) }) {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.down.to.line.compact")
-                    Text("下载预览…")
+                    Text(l10n.downloadPreviewBtn)
                         .fontWeight(.medium)
                 }
                 .padding(.horizontal, 10)
@@ -776,10 +818,10 @@ struct ContentView: View {
             .controlSize(.large)
             .disabled(!vm.canDownloadPreview)
 
-            Button(action: { vm.startExport() }) {
+            Button(action: { vm.startExport(lang: lang) }) {
                 HStack(spacing: 6) {
                     Image(systemName: "square.and.arrow.down.fill")
-                    Text(vm.isBusy && vm.busyMode == "export" ? "正在无损导出…" : "导出完整无损成片…")
+                    Text(vm.isBusy && vm.busyMode == "export" ? l10n.exportBtnBusy : l10n.exportBtnIdle)
                         .fontWeight(.semibold)
                 }
                 .padding(.horizontal, 14)
@@ -791,24 +833,40 @@ struct ContentView: View {
             .disabled(!vm.canExport)
         }
     }
-
-    private func phaseLabel(_ phase: String) -> String {
-        switch phase {
-        case "analyzing": return "解析样本"
-        case "scanning": return "扫描码流"
-        case "preview": return "生成预览"
-        case "building": return "重建索引"
-        case "writing": return "流式写盘"
-        default: return "处理中"
-        }
-    }
 }
 
 // MARK: - 复用子组件
 
+struct LanguageSwitchPill: View {
+    @Binding var selected: AppLanguage
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(AppLanguage.allCases) { item in
+                let active = selected == item
+                Button(action: { selected = item }) {
+                    Text(item.shortLabel)
+                        .font(.system(size: 11, weight: active ? .bold : .medium))
+                        .foregroundColor(active ? .white : .secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(active ? Color.accentColor : Color.clear)
+                        .cornerRadius(6)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(2)
+        .background(Color.primary.opacity(0.08))
+        .cornerRadius(8)
+        .help("切换界面语言 / Switch Language (⌘L)")
+    }
+}
+
 struct FileDropBox: View {
     let title: String
     let subtitle: String
+    let replaceLabel: String
     let selectedURL: URL?
     let detail: String?
     let badge: String?
@@ -850,7 +908,7 @@ struct FileDropBox: View {
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
-                        Text("点击更换")
+                        Text(replaceLabel)
                             .font(.system(size: 10))
                             .foregroundColor(accent)
                     }
@@ -928,13 +986,13 @@ struct MetricTile: View {
 }
 
 struct StepHint: View {
-    let num: String
+    let badge: String
     let title: String
     let desc: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("步骤 \(num)")
+            Text(badge)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundColor(.accentColor)
             Text(title)
