@@ -4,3 +4,5 @@ samples/
 *.repaired.*
 macos/build/
 .DS_Store
+
+xianyu_assets/
