@@ -18,10 +18,10 @@
 - [ ] 断电同时文件系统损坏：按扇区扫描 `ftyp`/`mdat` 特征雕刻（carving）
 
 ## Phase 3 · 产品化
+- [x] macOS 原生 SwiftUI 客户端（`FootageRescue.app` + DMG 安装包，自动匹配参考样本、0 字节预警、前 6 秒 20% 透明度居中“恢复预览”水印预览与下载）
 - [ ] Rust 重写内核（`rescue-core` crate），Python 原型作为对照测试
-- [ ] Tauri 桌面端（macOS / Windows），拖拽文件、自动匹配参考样本
-- [ ] 免费预览前 10 秒 → 扫码 / Stripe 按条解锁导出
-- [ ] 批量修复、团队年卡授权
+- [ ] 跨平台桌面端（Windows 支持）与扫码 / Stripe 按条解锁导出
+- [ ] 批量修复、团队年卡授权与 0 字节原卡底层扇区雕刻（Carving）
 
 ## Phase 4 · 增长
 - [ ] 按品牌 / 机型的 SEO 落地页（中英文）
