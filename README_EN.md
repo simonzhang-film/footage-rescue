@@ -7,12 +7,25 @@
 </p>
 
 <p align="center">
-&nbsp;&nbsp;🍎 <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0">macOS Installer (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">Architecture</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">Roadmap</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">Clean-Room Policy</a>&nbsp;&nbsp;
+  <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/macOS_DMG-v0.4.0-0071E3?style=flat-square&logo=apple&logoColor=white" alt="macOS DMG v0.4.0"/></a>
+  <img src="https://img.shields.io/badge/Platform-macOS_14%2B_(Apple_Silicon)_%7C_CLI-333333?style=flat-square" alt="Platform"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Source--Available-PolyForm_NC_1.0-E67E22?style=flat-square" alt="Source-Available PolyForm NC 1.0"/></a>
+  <img src="https://img.shields.io/badge/Source_Media-100%25_Read--Only-2DA44E?style=flat-square" alt="100% Read-Only"/>
+  <a href="https://ifdian.net/a/simonzhangfilm"><img src="https://img.shields.io/badge/Sponsor-Afdian-946CE6?style=flat-square" alt="Sponsor on Afdian"/></a>
+</p>
+
+<p align="center">
+&nbsp;&nbsp;🍎 <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0">Download macOS App (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">Architecture</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">Roadmap</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">Clean-Room Policy</a>&nbsp;&nbsp;
 <br>
-📖 <a href="#quickstart">Quickstart</a>&nbsp;&nbsp; | &nbsp;&nbsp;📊 <a href="#real-camera-benchmarks">Benchmarks</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇨🇳 <a href="README.md">简体中文</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇺🇸 <b>English</b>
+📖 <a href="#quickstart">Quickstart</a>&nbsp;&nbsp; | &nbsp;&nbsp;📊 <a href="#real-camera-benchmarks">Benchmarks</a>&nbsp;&nbsp; | &nbsp;&nbsp;🌐 <a href="https://www.filmgearmedia.com/">FilmGear Media</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇨🇳 <a href="README.md">简体中文</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇺🇸 <b>English</b>
 </p>
 
 **Footage Rescue** is a **clean-room (zero-GPL)** lossless video recovery engine and native macOS app designed to rescue corrupted `.RSV`, `.MDT`, and truncated `.MP4`/`.MOV` clips left behind when Sony mirrorless/cinema cameras, Panasonic Lumix bodies, or DJI drones suffer sudden power loss, battery ejection, overheating, or card removal mid-recording. Without re-encoding, it reconstructs the missing `moov` index in seconds while preserving **10-bit 4:2:2 image quality, uncompressed LPCM audio, and Sony `rtmd` gyro stabilization metadata**.
+
+> [!IMPORTANT]
+> - **100% Read-Only on Original Media**: Corrupted files and camera cards are opened strictly read-only and never modified; repaired output is always written to a new path, with automatic card-protection alerts for `0 B` files.
+> - **Preview First, Export Losslessly**: Generate a 6-second centered 20%-opacity watermarked preview in seconds to verify recoverability (or share with clients), then export the complete full-length clip losslessly with zero re-encoding and no watermark.
+> - **Source-Available License**: Source code is public under [PolyForm Noncommercial 1.0.0](LICENSE) (*source-available, not an OSI-approved open source license*). Free for personal & noncommercial use; for commercial recovery services, studio deployment, or commercial redistribution, please inquire via [FilmGear Media](https://www.filmgearmedia.com/) or [GitHub Issues](https://github.com/simonzhang-film/footage-rescue/issues).
 
 
 ## News
@@ -184,7 +197,7 @@ python3 -m unittest discover -s tests -v
 
 * **Strict Clean-Room Implementation**: Written purely from ISO/IEC 14496-12/15, ITU-T H.264/H.265 specs, and our own camera samples—no GPL code (`untrunc`, `repair-rsv`, etc.) was copied or referenced. See [docs/CLEANROOM.md](docs/CLEANROOM.md).
 * **Read-Only Inputs**: Damaged files are never modified; output is always written to a new file and cleaned up automatically on cancellation or insufficient disk space.
-* **License**: Released under [PolyForm Noncommercial License 1.0.0](LICENSE) (free for personal & noncommercial use; commercial use or redistribution requires separate commercial authorization from the author).
+* **Source-Available License**: Released under [PolyForm Noncommercial License 1.0.0](LICENSE) (*source-available, not an OSI-approved open source license*). Free for personal, research, and noncommercial use; commercial recovery services, studio deployment, or commercial redistribution require separate written authorization — contact via [FilmGear Media](https://www.filmgearmedia.com/) or [GitHub Issues](https://github.com/simonzhang-film/footage-rescue/issues).
 
 
 ## Contributors

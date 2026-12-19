@@ -7,12 +7,25 @@
 </p>
 
 <p align="center">
-&nbsp;&nbsp;🍎 <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0">macOS 安装包 (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">架构设计</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">路线图</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">净室开发规范</a>&nbsp;&nbsp;
+  <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/macOS_DMG-v0.4.0-0071E3?style=flat-square&logo=apple&logoColor=white" alt="macOS DMG v0.4.0"/></a>
+  <img src="https://img.shields.io/badge/Platform-macOS_14%2B_(Apple_Silicon)_%7C_CLI-333333?style=flat-square" alt="Platform"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Source--Available-PolyForm_NC_1.0-E67E22?style=flat-square" alt="Source-Available PolyForm NC 1.0"/></a>
+  <img src="https://img.shields.io/badge/Source_Media-100%25_Read--Only-2DA44E?style=flat-square" alt="100% Read-Only"/>
+  <a href="https://ifdian.net/a/simonzhangfilm"><img src="https://img.shields.io/badge/Sponsor-%E7%88%B1%E5%8F%91%E7%94%B5-946CE6?style=flat-square" alt="爱发电"/></a>
+</p>
+
+<p align="center">
+&nbsp;&nbsp;🍎 <a href="https://github.com/simonzhang-film/footage-rescue/releases/tag/v0.4.0">下载 macOS 安装包 (v0.4.0)</a>&nbsp;&nbsp; | &nbsp;&nbsp;🏗️ <a href="docs/ARCHITECTURE.md">架构设计</a>&nbsp;&nbsp; | &nbsp;&nbsp;🗺️ <a href="docs/ROADMAP.md">路线图</a>&nbsp;&nbsp; | &nbsp;&nbsp;🛡️ <a href="docs/CLEANROOM.md">净室开发规范</a>&nbsp;&nbsp;
 <br>
-📖 <a href="#快速开始">快速开始</a>&nbsp;&nbsp; | &nbsp;&nbsp;📊 <a href="#真机实测与验证">真机实测</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇨🇳 <b>简体中文</b>&nbsp;&nbsp; | &nbsp;&nbsp;🇺🇸 <a href="README_EN.md">English</a>
+📖 <a href="#快速开始">快速开始</a>&nbsp;&nbsp; | &nbsp;&nbsp;📊 <a href="#真机实测与验证">真机实测</a>&nbsp;&nbsp; | &nbsp;&nbsp;🌐 <a href="https://www.filmgearmedia.com/">FilmGear Media</a>&nbsp;&nbsp; | &nbsp;&nbsp;🇨🇳 <b>简体中文</b>&nbsp;&nbsp; | &nbsp;&nbsp;🇺🇸 <a href="README_EN.md">English</a>
 </p>
 
 **Footage Rescue** 是一套完全采用**净室开发（Clean-Room、零 GPL 依赖）**实现的相机断电损坏视频无损修复内核与原生 macOS 客户端，专门用于抢救索尼微单 / 电影机、松下、大疆等设备在录制中因**突然断电、电池脱落、过热关机或误拔卡**留下的 `.RSV` / `.MDT` / 截断 `.MP4` 素材。无需重编码，秒级重建缺失的 `moov` 索引，完整保留 **10-bit 4:2:2 原始画质、LPCM 原声与索尼 `rtmd` 陀螺仪防抖元数据**。
+
+> [!IMPORTANT]
+> - **原素材绝对只读**：全程仅以只读方式扫描损坏文件，永远写出到新路径，绝不改写原文件或存储卡；遇到 `0 B` 断电空文件自动触发保卡预警。
+> - **先预览验货，再完整导出**：先通过同参数正常参考样片秒级生成前 **6 秒居中 20% 透明度水印预览**（支持播放与导出发客户确认），确认画面正常后再一键零重编码无损导出完整成片（无水印）。
+> - **协议说明（Source-Available）**：本仓库源代码公开，采用 [PolyForm Noncommercial 1.0.0](LICENSE)（非 OSI 开源协议）——个人与非商业用途免费；商业拍摄急救、工作室商用或二次商业分发请通过 [FilmGear Media](https://www.filmgearmedia.com/) 或 [Issues](https://github.com/simonzhang-film/footage-rescue/issues) 联系授权。
 
 
 ## 最新动态 (News)
@@ -339,7 +352,7 @@ footage-rescue/
 
 * **严格净室开发（Clean-Room）**：核心解析与重建完全依据 ISO/IEC 14496-12/15 与 ITU-T H.264/H.265 公开标准及自测样本独立编写，**未参考或复用任何 GPL 项目（如 `untrunc` / `repair-rsv`）源码**，详见 [docs/CLEANROOM.md](docs/CLEANROOM.md)。
 * **输入绝对只读**：无论是 CLI 还是 macOS 客户端，均以只读方式访问损坏素材，永远写出至新文件，并在中断或空间不足时自动清理半成品。
-* **开源协议（License）**：本项目采用 [PolyForm Noncommercial License 1.0.0](LICENSE)（个人及非商业用途免费开源；商业使用或二次商业分发需另行取得作者书面授权）。
+* **授权协议（Source-Available License）**：本项目源代码公开，采用 [PolyForm Noncommercial License 1.0.0](LICENSE)（属 **Source-Available** 非商业协议，非 OSI 开源协议）。个人学习、测试与非商业自用完全免费；商业拍摄数据急救、工作室部署或二次商业分发需另行取得作者书面授权，可通过 [FilmGear Media](https://www.filmgearmedia.com/) 或 [GitHub Issues](https://github.com/simonzhang-film/footage-rescue/issues) 联系。
 
 
 ## Contributors
