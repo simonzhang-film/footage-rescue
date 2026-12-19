@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/Platform-macOS_14%2B_(Apple_Silicon)_%7C_CLI-333333?style=flat-square" alt="Platform"/>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Source--Available-PolyForm_NC_1.0-E67E22?style=flat-square" alt="Source-Available PolyForm NC 1.0"/></a>
   <img src="https://img.shields.io/badge/Source_Media-100%25_Read--Only-2DA44E?style=flat-square" alt="100% Read-Only"/>
+  <a href="https://ko-fi.com/simonzhangfilm"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white" alt="Ko-fi"/></a>
   <a href="https://ifdian.net/a/simonzhangfilm"><img src="https://img.shields.io/badge/Sponsor-%E7%88%B1%E5%8F%91%E7%94%B5-946CE6?style=flat-square" alt="爱发电"/></a>
 </p>
 
